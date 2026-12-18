@@ -4,12 +4,17 @@ A single-player mod for **Sons of the Forest** on Windows. It works with BepInEx
 
 | Tab | Controls |
 |---|---|
-| Player | God mode, unlimited stamina, fast running, cave light, and health, hunger and thirst refills |
-| Building | Reusable logs and stones, plus nearby blueprint completion with RedLoader |
-| World | Morning, noon, night, seasons, and a toggle that makes enemies ignore the player |
-| Items | Choose a preset or enter an item ID and a quantity from 1 to 50. The game's inventory limits apply. |
+| Player | God mode, unlimited stamina, fast running, super jump, cave light, and individual or combined survival refills |
+| Building | Reusable logs and stones, instant book blueprints, and nearby blueprint completion within 1–100 m on RedLoader |
+| World | Four time presets, custom hour, frozen clock, day and night speed, seasons, and enemies ignoring the player |
+| Items | 38 items with search by name or ID, category filters, pagination, and manual ID entry. Add 1 to 50 per request. |
+| Kits | First aid, camp setup, cave supplies, diving, solar lighting, and ammo |
+| Photo | Free camera, game HUD visibility, cave light, and simulation speed presets |
+| Waypoints | Four outdoor mark-and-return slots for the current single-player world |
 
-The menu reports which actions it sent to the game. Use **Turn effects off** to turn off all seven persistent toggles in the menu. Items already added, time and season changes, and completed buildings are applied to the world.
+The menu reports which actions it sent to the game. Use **Turn effects off** to revert active toggles and speed changes made through the menu in the current world to their defaults. Items and kits are added subject to the game's inventory limits. Items, time and season changes, and completed buildings are applied to the world.
+
+In **Waypoints**, mark a location while above ground. **Return** moves you back to that mark and closes the panel. Waypoints are cleared when you leave the single-player world.
 
 ## Install
 
@@ -35,4 +40,4 @@ Run `pwsh -NoProfile -File scripts/Build.ps1` with the .NET 8 SDK. The build dow
 
 فایل ZIP ویندوز را کامل استخراج کن. بازی را ببند و **Install-SonsFieldKit.cmd** را اجرا کن. مسیر شناسایی‌شده را تأیید کن یا مسیر پوشهٔ بازی را وارد کن. برای نصب تازه، نصب‌کننده BepInEx را دانلود می‌کند. اگر RedLoader یا BepInEx سازگار نصب باشد، مود به‌روز می‌شود و لودر حفظ می‌شود. بازی را خودت باز کن، وارد **Single Player** شو و **F5** را بزن. برای بستن منو از **F5** یا **Esc** استفاده کن.
 
-در تب **Items** شناسه و تعداد را وارد کن یا یکی از آیتم‌های آماده را انتخاب کن. دکمهٔ **Turn effects off** گزینه‌های دائمی مثل نور غار، دویدن سریع و God Mode را خاموش می‌کند.
+در تب **Items** ۳۸ آیتم آماده را براساس اسم، شناسه یا دسته پیدا کن یا شناسه و تعداد را دستی وارد کن. **Kits** شش بستهٔ آماده دارد. در **Waypoints** می‌توانی چهار نقطه روی سطح زمین علامت بزنی و در همان دنیا به آن‌ها برگردی. **Photo** برای دوربین آزاد، نمایش HUD و سرعت بازی است. دکمهٔ **Turn effects off** اثرهای فعال‌شده از طریق منو را به حالت پیش‌فرض برمی‌گرداند.

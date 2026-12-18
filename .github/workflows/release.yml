@@ -39,7 +39,13 @@ jobs:
           $notes = @'
           Extract the Windows ZIP and run `Install-SonsFieldKit.cmd` with the game closed. On a fresh setup, the installer uses BepInEx IL2CPP. It keeps an existing compatible RedLoader or BepInEx installation.
 
-          In Single Player, open the menu with **F5**. This build adds an item tab, movement and lighting controls, season presets, and a button to turn the menu's persistent effects off.
+          In Single Player, open the menu with **F5**.
+
+          - Search and filter 38 items and add six supply kits.
+          - Mark and return to four outdoor waypoints in the current world.
+          - Use free camera, HUD controls, slow motion, and a super jump.
+          - Complete book blueprints instantly, set or freeze the clock, and adjust the day and night speed.
+          - Revert active toggles and speed changes from the menu with **Turn effects off**.
 
           The installer was tested in isolated folders. In-game verification is pending.
           '@

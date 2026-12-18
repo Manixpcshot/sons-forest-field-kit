@@ -13,7 +13,9 @@ internal static class ItemCommand
             count is < 1 or > 50)
             return false;
 
-        command = FormattableString.Invariant($"additem {id} {count}");
+        command = Build(id, count);
         return true;
     }
+
+    public static string Build(int id, int quantity) => FormattableString.Invariant($"additem {id} {quantity}");
 }

@@ -2,7 +2,7 @@ using System.Reflection;
 
 namespace SonsFieldKit;
 
-// RedLoader generates these IL2CPP wrappers from the installed game at startup.
+// The loader generates these IL2CPP wrappers from the installed game at startup.
 // Resolve only the members used by the panel so the release carries no game DLLs.
 internal sealed class GameBindings
 {
@@ -24,6 +24,7 @@ internal sealed class GameBindings
     private readonly object consoleInput;
     private readonly object f5;
     private readonly object escape;
+    private WaypointBindings? waypointBindings;
 
     public GameBindings()
     {
@@ -82,6 +83,63 @@ internal sealed class GameBindings
             return false;
         sendCommand.Invoke(console, new object[] { command });
         return true;
+    }
+
+    public Waypoint CaptureWaypoint()
+    {
+        if (!IsSoloWorld)
+            throw new InvalidOperationException("Load a single-player world first.");
+        return (waypointBindings ??= new WaypointBindings()).Capture();
+    }
+
+    public void ReturnToWaypoint(Waypoint waypoint)
+    {
+        if (!IsSoloWorld)
+            throw new InvalidOperationException("Load a single-player world first.");
+        (waypointBindings ??= new WaypointBindings()).Return(waypoint);
+    }
+
+    internal sealed record Waypoint(object Position, object Rotation);
+
+    private sealed class WaypointBindings
+    {
+        private readonly Func<bool> isInCaves;
+        private readonly PropertyInfo playerTransform;
+        private readonly PropertyInfo position;
+        private readonly PropertyInfo rotation;
+        private readonly MethodInfo teleport;
+
+        public WaypointBindings()
+        {
+            var player = GameType("Sons", "TheForest.Utils.LocalPlayer");
+            var transform = GameType("UnityEngine.CoreModule", "UnityEngine.Transform");
+            isInCaves = Getter<bool>(player, "IsInCaves");
+            playerTransform = player.GetProperty("Transform") ?? throw new MissingMemberException("LocalPlayer.Transform");
+            position = transform.GetProperty("position") ?? throw new MissingMemberException("Transform.position");
+            rotation = transform.GetProperty("rotation") ?? throw new MissingMemberException("Transform.rotation");
+            teleport = RequireMethod(player, "TeleportTo", position.PropertyType, rotation.PropertyType);
+        }
+
+        public Waypoint Capture()
+        {
+            EnsureOutdoors();
+            var transform = playerTransform.GetValue(null) ?? throw new InvalidOperationException("Player position is unavailable.");
+            var point = position.GetValue(transform) ?? throw new InvalidOperationException("Player position is unavailable.");
+            var facing = rotation.GetValue(transform) ?? throw new InvalidOperationException("Player rotation is unavailable.");
+            return new Waypoint(point, facing);
+        }
+
+        public void Return(Waypoint waypoint)
+        {
+            EnsureOutdoors();
+            teleport.Invoke(null, new[] { waypoint.Position, waypoint.Rotation });
+        }
+
+        private void EnsureOutdoors()
+        {
+            if (isInCaves())
+                throw new InvalidOperationException("Waypoints are available above ground only.");
+        }
     }
 
     public void Box(float x, float y, float width, float height, string text) =>

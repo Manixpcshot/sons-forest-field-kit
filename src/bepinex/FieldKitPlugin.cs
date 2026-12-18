@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace SonsFieldKit;
 
-[BepInPlugin("com.manixpcshot.sonsfieldkit", "Sons Field Kit", "0.2.0")]
+[BepInPlugin("com.manixpcshot.sonsfieldkit", "Sons Field Kit", "0.3.0")]
 [BepInProcess("SonsOfTheForest.exe")]
 public sealed class FieldKitPlugin : BasePlugin
 {

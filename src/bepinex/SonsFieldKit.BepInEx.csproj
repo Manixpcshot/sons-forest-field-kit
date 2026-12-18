@@ -4,10 +4,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>SonsFieldKit.BepInEx</AssemblyName>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../FieldKitMenu.cs;../GameBindings.cs;../ItemCommand.cs" LinkBase="Common" />
+    <Compile Include="../FieldKitMenu.cs;../FieldCatalog.cs;../GameBindings.cs;../ItemCommand.cs" LinkBase="Common" />
     <Reference Include="BepInEx.Core" HintPath="$(BepInExCore)/BepInEx.Core.dll" Private="false" />
     <Reference Include="BepInEx.Unity.IL2CPP" HintPath="$(BepInExCore)/BepInEx.Unity.IL2CPP.dll" Private="false" />
     <Reference Include="Il2CppInterop.Runtime" HintPath="$(BepInExCore)/Il2CppInterop.Runtime.dll" Private="false" />
