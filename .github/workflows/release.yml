@@ -1,0 +1,34 @@
+name: Build Windows release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build installer package
+        shell: pwsh
+        run: ./scripts/Build.ps1
+      - name: Attach installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $package = Get-ChildItem dist -Filter 'SonsFieldKit-*-Windows.zip'
+          if (@($package).Count -ne 1) { throw 'Expected exactly one Windows package.' }
+          gh release upload "$env:RELEASE_TAG" "$($package.FullName)" --repo "$env:GITHUB_REPOSITORY"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
