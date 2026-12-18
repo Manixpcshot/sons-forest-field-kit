@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>SonsFieldKit</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="RedLoader" HintPath="$(LoaderRoot)/_Redloader/net6/RedLoader.dll" Private="false" />
+    <Reference Include="SonsSdk" HintPath="$(LoaderRoot)/_Redloader/net6/SonsSdk.dll" Private="false" />
+  </ItemGroup>
+</Project>
