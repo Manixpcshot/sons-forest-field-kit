@@ -6,6 +6,7 @@
     <AssemblyName>SonsFieldKit</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="bepinex/**/*.cs;reference/**/*.cs" />
     <Reference Include="RedLoader" HintPath="$(LoaderRoot)/_Redloader/net6/RedLoader.dll" Private="false" />
     <Reference Include="SonsSdk" HintPath="$(LoaderRoot)/_Redloader/net6/SonsSdk.dll" Private="false" />
   </ItemGroup>

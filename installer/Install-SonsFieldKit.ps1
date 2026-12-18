@@ -6,7 +6,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot/Get-RedLoader.ps1"
+. "$PSScriptRoot/Get-ModLoaders.ps1"
 
 function Test-GameDirectory([string] $Folder) {
     return (Test-Path -LiteralPath (Join-Path $Folder 'SonsOfTheForest.exe') -PathType Leaf) -and
@@ -44,6 +44,47 @@ function Find-SteamGame {
     }
 }
 
+function Install-Loader([string] $Name, [string] $Folder, [string] $Archive) {
+    $files = if ($Name -eq 'BepInEx') {
+        @('BepInEx', 'dotnet', 'doorstop_config.ini', '.doorstop_version', 'winhttp.dll')
+    } else {
+        @('_Redloader', 'doorstop_config.ini', 'version.dll')
+    }
+
+    foreach ($entry in @($files) + @('version.dll', 'winhttp.dll', '_Redloader', 'BepInEx')) {
+        if (Test-Path -LiteralPath (Join-Path $Folder $entry)) {
+            throw 'An existing loader or incomplete installation was found. Repair it before continuing.'
+        }
+    }
+
+    $tempRoot = [IO.Path]::GetTempPath().TrimEnd('\')
+    $temp = Join-Path $tempRoot "SonsFieldKit-$([guid]::NewGuid())"
+    New-Item $temp -ItemType Directory | Out-Null
+    try {
+        if (!$Archive) {
+            Write-Host "Downloading $Name $($ModLoaders[$Name].Version)..."
+            $Archive = Join-Path $temp 'loader.zip'
+            Get-VerifiedLoaderArchive $Name $Archive -Download
+        } else {
+            Get-VerifiedLoaderArchive $Name $Archive
+        }
+        $expanded = Join-Path $temp 'loader'
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path -LiteralPath $Archive).ProviderPath, $expanded)
+        if ($Name -eq 'BepInEx') { $expanded = Join-Path $expanded 'BepInExPack' }
+        foreach ($entry in $files) {
+            if (!(Test-Path -LiteralPath (Join-Path $expanded $entry))) { throw "$Name archive is incomplete." }
+        }
+        foreach ($entry in $files) {
+            Copy-Item -LiteralPath (Join-Path $expanded $entry) -Destination $Folder -Recurse
+        }
+    } finally {
+        if ((Split-Path -Parent $temp) -eq $tempRoot) {
+            Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
 try {
     if (!$GamePath) {
         $detected = Find-SteamGame
@@ -59,15 +100,19 @@ try {
         throw 'Select the installed Sons of the Forest game folder.'
     }
     $GamePath = (Resolve-Path -LiteralPath ($GamePath.Trim().Trim('"'))).ProviderPath
-    if (Get-Process -Name SonsOfTheForest -ErrorAction SilentlyContinue) {
+    $gameExe = Join-Path $GamePath 'SonsOfTheForest.exe'
+    $running = Get-Process -Name SonsOfTheForest -ErrorAction SilentlyContinue |
+        Where-Object { !$_.Path -or $_.Path -eq $gameExe }
+    if ($running) {
         throw 'Close Sons of the Forest before running the installer.'
     }
 
-    $mods = Join-Path $GamePath 'Mods'
-    $mod = Join-Path $mods 'SonsFieldKit.dll'
-    $metadata = Join-Path $mods 'SonsFieldKit/manifest.json'
+    $redMod = 'Mods/SonsFieldKit.dll'
+    $redMetadata = 'Mods/SonsFieldKit/manifest.json'
+    $bepMod = 'BepInEx/plugins/SonsFieldKit.BepInEx.dll'
     if ($Mode -eq 'Remove') {
-        foreach ($file in @($mod, $metadata)) {
+        foreach ($relative in @($redMod, $redMetadata, $bepMod)) {
+            $file = Join-Path $GamePath $relative
             if (Test-Path -LiteralPath $file -PathType Leaf) {
                 Remove-Item -LiteralPath $file -ErrorAction Stop
             }
@@ -76,55 +121,36 @@ try {
         exit 0
     }
 
-    $payload = Join-Path $PSScriptRoot 'Mods'
-    foreach ($file in @('SonsFieldKit.dll', 'SonsFieldKit/manifest.json')) {
-        if (!(Test-Path -LiteralPath (Join-Path $payload $file) -PathType Leaf)) {
+    $redPresent = Test-Path -LiteralPath (Join-Path $GamePath '_Redloader')
+    $bepPresent = Test-Path -LiteralPath (Join-Path $GamePath 'BepInEx')
+    if ($redPresent -and $bepPresent) {
+        throw 'Both RedLoader and BepInEx are present. Select a game folder with one loader.'
+    }
+    $name = if ($redPresent) { 'RedLoader' } else { 'BepInEx' }
+    $payload = if ($redPresent) { @($redMetadata, $redMod) } else { @($bepMod) }
+    $loaderFiles = if ($redPresent) {
+        @('_Redloader/net6/RedLoader.dll', '_Redloader/net6/SonsSdk.dll', 'version.dll')
+    } else {
+        @('BepInEx/core/BepInEx.Unity.IL2CPP.dll', 'winhttp.dll')
+    }
+
+    foreach ($relative in $payload) {
+        if (!(Test-Path -LiteralPath (Join-Path $PSScriptRoot $relative) -PathType Leaf)) {
             throw 'Extract the whole Windows ZIP before running the installer.'
         }
     }
-
-    $loader = Join-Path $GamePath '_Redloader/net6/RedLoader.dll'
-    $sdk = Join-Path $GamePath '_Redloader/net6/SonsSdk.dll'
-    $proxy = Join-Path $GamePath 'version.dll'
-    $doorstop = Join-Path $GamePath 'doorstop_config.ini'
-    if (!(Test-Path -LiteralPath $loader -PathType Leaf)) {
-        foreach ($entry in @($proxy, $doorstop, (Join-Path $GamePath '_Redloader'), (Join-Path $GamePath 'winhttp.dll'), (Join-Path $GamePath 'BepInEx'))) {
-            if (Test-Path -LiteralPath $entry) {
-                throw 'An existing loader or incomplete RedLoader installation was found. Install RedLoader through RedManager first.'
-            }
-        }
-        $temp = Join-Path ([IO.Path]::GetTempPath()) "SonsFieldKit-$([guid]::NewGuid())"
-        New-Item $temp -ItemType Directory | Out-Null
-        try {
-            if (!$LoaderArchive) {
-                Write-Host "Downloading RedLoader $RedLoaderVersion..."
-                $LoaderArchive = Join-Path $temp 'Redloader.zip'
-                Get-VerifiedRedLoader $LoaderArchive -Download
-            } else {
-                Get-VerifiedRedLoader $LoaderArchive
-            }
-            $expanded = Join-Path $temp 'loader'
-            Add-Type -AssemblyName System.IO.Compression.FileSystem
-            [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path -LiteralPath $LoaderArchive).ProviderPath, $expanded)
-            Copy-Item -LiteralPath "$expanded/_Redloader" -Destination $GamePath -Recurse
-            Copy-Item -LiteralPath "$expanded/doorstop_config.ini" -Destination $GamePath
-            Copy-Item -LiteralPath "$expanded/version.dll" -Destination $GamePath
-        } finally {
-            if ((Split-Path -Parent $temp) -eq [IO.Path]::GetTempPath().TrimEnd('\')) {
-                Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
-            }
+    if (!$redPresent -and !$bepPresent) { Install-Loader $name $GamePath $LoaderArchive }
+    foreach ($relative in @($loaderFiles) + @('doorstop_config.ini')) {
+        if (!(Test-Path -LiteralPath (Join-Path $GamePath $relative) -PathType Leaf)) {
+            throw "$name is incomplete or incompatible. Repair it before installing the mod."
         }
     }
-
-    if (!(Test-Path -LiteralPath $sdk -PathType Leaf) -or
-        !(Test-Path -LiteralPath $proxy -PathType Leaf) -or
-        !(Test-Path -LiteralPath $doorstop -PathType Leaf)) {
-        throw 'RedLoader is incomplete. Repair it with RedManager before installing the mod.'
+    foreach ($relative in $payload) {
+        $target = Join-Path $GamePath $relative
+        New-Item (Split-Path -Parent $target) -ItemType Directory -Force | Out-Null
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot $relative) -Destination $target -Force
     }
-    New-Item (Split-Path -Parent $metadata) -ItemType Directory -Force | Out-Null
-    Copy-Item -LiteralPath "$payload/SonsFieldKit/manifest.json" -Destination $metadata -Force
-    Copy-Item -LiteralPath "$payload/SonsFieldKit.dll" -Destination $mod -Force
-    Write-Host 'Sons Field Kit installed. Start the game, load Single Player, and press F5.'
+    Write-Host "Sons Field Kit installed for $name. Start the game, load Single Player, and press F5."
 } catch {
     Write-Error $_.Exception.Message -ErrorAction Continue
     exit 1

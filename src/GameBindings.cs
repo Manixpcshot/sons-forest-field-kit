@@ -16,7 +16,12 @@ internal sealed class GameBindings
     private readonly MethodInfo box;
     private readonly MethodInfo label;
     private readonly MethodInfo button;
+    private readonly MethodInfo textField;
     private readonly MethodInfo getKeyDown;
+    private readonly MethodInfo getInputState;
+    private readonly MethodInfo setInputState;
+    private readonly Action<bool> setGhostPlayer;
+    private readonly object consoleInput;
     private readonly object f5;
     private readonly object escape;
 
@@ -30,6 +35,13 @@ internal sealed class GameBindings
         consoleInstance = console.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)
             ?? throw new MissingMemberException(console.FullName, "Instance");
         sendCommand = RequireMethod(console, "SendCommand", typeof(string));
+        var inputState = GameType("Sons.Input", "TheForest.Utils.InputState");
+        var inputSystem = GameType("Sons.Input", "Sons.Input.InputSystem");
+        consoleInput = Enum.Parse(inputState, "Console");
+        getInputState = RequireMethod(inputSystem, "GetState", inputState);
+        setInputState = RequireMethod(inputSystem, "SetState", inputState, typeof(bool));
+        var actors = GameType("Sons.Ai.Vail", "Sons.Ai.Vail.VailActorManager");
+        setGhostPlayer = RequireMethod(actors, "SetGhostPlayer", typeof(bool)).CreateDelegate<Action<bool>>();
 
         var screen = GameType("UnityEngine.CoreModule", "UnityEngine.Screen");
         screenWidth = Getter<int>(screen, "width");
@@ -41,6 +53,7 @@ internal sealed class GameBindings
         box = RequireMethod(gui, "Box", rectType, typeof(string));
         label = RequireMethod(gui, "Label", rectType, typeof(string));
         button = RequireMethod(gui, "Button", rectType, typeof(string));
+        textField = RequireMethod(gui, "TextField", rectType, typeof(string), typeof(int));
 
         var keyCode = GameType("UnityEngine.CoreModule", "UnityEngine.KeyCode");
         f5 = Enum.Parse(keyCode, "F5");
@@ -53,10 +66,19 @@ internal sealed class GameBindings
     public int ScreenHeight => screenHeight();
     public bool PressedF5() => KeyDown(f5);
     public bool PressedEscape() => KeyDown(escape);
+    public bool ConsoleInputActive => getInputState.Invoke(null, new[] { consoleInput }) is true;
+    public void SetConsoleInput(bool active) => setInputState.Invoke(null, new[] { consoleInput, (object)active });
 
     public bool TrySend(string command)
     {
-        if (!IsSoloWorld || consoleInstance.GetValue(null) is not { } console)
+        if (!IsSoloWorld)
+            return false;
+        if (command is "aighostplayer on" or "aighostplayer off")
+        {
+            setGhostPlayer(command == "aighostplayer on");
+            return true;
+        }
+        if (consoleInstance.GetValue(null) is not { } console)
             return false;
         sendCommand.Invoke(console, new object[] { command });
         return true;
@@ -71,8 +93,14 @@ internal sealed class GameBindings
     public bool Button(float x, float y, float width, float height, string text) =>
         Draw(button, x, y, width, height, text) is true;
 
+    public string TextField(float x, float y, float width, float height, string text, int maxLength) =>
+        (string?)textField.Invoke(null, new[] { CreateRect(x, y, width, height), text, (object)maxLength }) ?? text;
+
     private object? Draw(MethodInfo method, float x, float y, float width, float height, string text) =>
-        method.Invoke(null, new[] { rect.Invoke(new object[] { x, y, width, height }), text });
+        method.Invoke(null, new[] { CreateRect(x, y, width, height), text });
+
+    private object CreateRect(float x, float y, float width, float height) =>
+        rect.Invoke(new object[] { x, y, width, height });
 
     private bool KeyDown(object key) => getKeyDown.Invoke(null, new[] { key }) is true;
 

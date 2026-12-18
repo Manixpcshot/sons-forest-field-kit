@@ -1,9 +1,11 @@
 {
   "id": "SonsFieldKit",
   "author": "Manixpcshot",
-  "version": "0.1.0",
+  "name": "Sons Field Kit",
+  "version": "0.2.0",
   "description": "In-game sandbox controls for single-player Sons of the Forest.",
   "gameVersion": "1.0.0",
   "type": "Mod",
+  "platform": "Client",
   "url": "https://github.com/Manixpcshot/sons-forest-field-kit"
 }
