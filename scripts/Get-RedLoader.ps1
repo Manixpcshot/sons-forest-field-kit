@@ -7,10 +7,19 @@ function Get-VerifiedRedLoader {
     if ($Download) {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $url = "https://github.com/ToniMacaroni/RedLoader/releases/download/$RedLoaderVersion/Redloader.zip"
-        Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $Archive
+        $client = [Net.WebClient]::new()
+        try { $client.DownloadFile($url, $Archive) }
+        finally { $client.Dispose() }
     }
 
-    if ((Get-FileHash -LiteralPath $Archive -Algorithm SHA256).Hash -ne $RedLoaderSha256) {
+    $stream = [IO.File]::OpenRead((Resolve-Path -LiteralPath $Archive).ProviderPath)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $digest = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '') }
+    finally {
+        $stream.Dispose()
+        $sha.Dispose()
+    }
+    if ($digest -ne $RedLoaderSha256) {
         throw 'RedLoader SHA-256 verification failed. Get the official 0.8.6 archive.'
     }
 }

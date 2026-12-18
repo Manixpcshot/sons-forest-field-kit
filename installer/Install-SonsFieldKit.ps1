@@ -104,7 +104,8 @@ try {
                 Get-VerifiedRedLoader $LoaderArchive
             }
             $expanded = Join-Path $temp 'loader'
-            Expand-Archive -LiteralPath $LoaderArchive -DestinationPath $expanded
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path -LiteralPath $LoaderArchive).ProviderPath, $expanded)
             Copy-Item -LiteralPath "$expanded/_Redloader" -Destination $GamePath -Recurse
             Copy-Item -LiteralPath "$expanded/doorstop_config.ini" -Destination $GamePath
             Copy-Item -LiteralPath "$expanded/version.dll" -Destination $GamePath
