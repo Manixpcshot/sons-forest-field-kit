@@ -2,19 +2,28 @@ namespace SonsFieldKit;
 
 internal sealed class FieldKitMenu
 {
-    private static readonly string[] Tabs = { "Player", "Building", "World", "Items", "Kits", "Photo", "Waypoints" };
+    private static readonly string[] Tabs = { "Quick", "Player", "Building", "World", "Items", "Kits", "Photo", "Waypoints" };
     private static readonly string[] Categories = { "All", "Survival", "Building", "Exploration", "Gear" };
+    private static readonly (string Name, string Summary, (string Command, string Value, string Default)[] Effects)[] Presets =
+    {
+        ("Explore", "Cave light and endless stamina.", new[] { ("cavelight", "on", "off"), ("energyhack", "on", "off") }),
+        ("Build", "Reusable logs and stones, plus instant book blueprints.",
+            new[] { ("loghack", "on", "off"), ("stonehack", "on", "off"), ("instantbookbuild", "on", "off") }),
+        ("Photo", "Hide the HUD and slow the simulation to half speed.", new[] { ("showhud", "off", "on"), ("timescale", "0.5", "1") })
+    };
     private const int PageSize = 8;
     private readonly Action<string> log;
     private readonly bool redLoader;
     private readonly Dictionary<string, string> restoreCommands = new(StringComparer.Ordinal);
     private readonly GameBindings.Waypoint?[] waypoints = new GameBindings.Waypoint?[4];
+    private readonly HashSet<int> favorites = new();
     private GameBindings? game;
     private bool bindFailed;
     private bool wasInWorld;
     private bool open;
     private int tab;
     private int category;
+    private bool favoritesOnly;
     private int page;
     private string search = "";
     private FieldCatalog.Item[] matches = FieldCatalog.Items;
@@ -54,7 +63,9 @@ internal sealed class FieldKitMenu
 
             if (!inWorld)
                 return;
-            if (open && game.PressedEscape())
+            if (game.PressedF6())
+                ResetEffects(game);
+            else if (open && game.PressedEscape())
                 SetOpen(false);
             else if (game.PressedF5())
                 SetOpen(!open);
@@ -62,12 +73,7 @@ internal sealed class FieldKitMenu
         catch (Exception error)
         {
             bindFailed = true;
-            if (open)
-            {
-                open = false;
-                try { game?.SetConsoleInput(false); }
-                catch (Exception closeError) { log($"Could not close the menu: {closeError.GetBaseException().Message}"); }
-            }
+            ReleaseMenuInput();
             log($"Sons Field Kit input stopped: {error.GetBaseException().Message}");
         }
     }
@@ -83,9 +89,33 @@ internal sealed class FieldKitMenu
     public void Draw()
     {
         var ui = game;
-        if (!open || ui == null || !ui.IsSoloWorld)
+        if (!open || ui == null)
             return;
 
+        try
+        {
+            if (ui.IsSoloWorld)
+                DrawPanel(ui);
+        }
+        catch (Exception error)
+        {
+            ReleaseMenuInput();
+            status = "Menu closed after a display error. Press F5 to retry.";
+            log($"Sons Field Kit display error: {error.GetBaseException().Message}");
+        }
+    }
+
+    private void ReleaseMenuInput()
+    {
+        if (!open)
+            return;
+        open = false;
+        try { game?.SetConsoleInput(false); }
+        catch (Exception error) { log($"Could not release menu input: {error.GetBaseException().Message}"); }
+    }
+
+    private void DrawPanel(GameBindings ui)
+    {
         float x = Math.Max(0, (ui.ScreenWidth - 630) / 2f);
         float y = Math.Max(0, (ui.ScreenHeight - 475) / 2f);
         ui.Box(x, y, 630, 475, "");
@@ -98,26 +128,49 @@ internal sealed class FieldKitMenu
 
         for (int i = 0; i < Tabs.Length; i++)
         {
-            if (ui.Button(x + 18 + 85 * i, y + 46, 81, 34, tab == i ? $"[ {Tabs[i]} ]" : Tabs[i]))
+            if (ui.Button(x + 18 + 75 * i, y + 46, 72, 34, tab == i ? $"[{Tabs[i]}]" : Tabs[i]))
                 tab = i;
         }
 
         x += 18;
         switch (tab)
         {
-            case 0: DrawPlayer(ui, x, y); break;
-            case 1: DrawBuilding(ui, x, y); break;
-            case 2: DrawWorld(ui, x, y); break;
-            case 3: DrawItems(ui, x, y); break;
-            case 4: DrawKits(ui, x, y); break;
-            case 5: DrawPhoto(ui, x, y); break;
-            case 6: DrawWaypoints(ui, x, y); break;
+            case 0: DrawQuick(ui, x, y); break;
+            case 1: DrawPlayer(ui, x, y); break;
+            case 2: DrawBuilding(ui, x, y); break;
+            case 3: DrawWorld(ui, x, y); break;
+            case 4: DrawItems(ui, x, y); break;
+            case 5: DrawKits(ui, x, y); break;
+            case 6: DrawPhoto(ui, x, y); break;
+            case 7: DrawWaypoints(ui, x, y); break;
         }
 
         ui.Label(x, y + 403, 590, 23, status);
-        ui.Label(x, y + 438, 315, 22, "F5 or Esc to close");
+        ui.Label(x, y + 438, 397, 22, "F5 / Esc: close    F6: reset menu effects");
         if (ui.Button(x + 401, y + 431, 193, 30, "Turn effects off"))
             ResetEffects(ui);
+    }
+
+    private void DrawQuick(GameBindings ui, float x, float y)
+    {
+        for (int i = 0; i < Presets.Length; i++)
+        {
+            var preset = Presets[i];
+            float yy = y + 101 + i * 60;
+            ui.Label(x, yy, 440, 30, preset.Summary);
+            if (!ui.Button(x + 448, yy, 145, 30, preset.Name))
+                continue;
+
+            int sent = 0;
+            foreach (var effect in preset.Effects)
+            {
+                if (SetEffect(ui, effect.Command, effect.Value, effect.Default))
+                    sent++;
+            }
+            status = $"{preset.Name}: {sent}/{preset.Effects.Length} commands sent.";
+        }
+        ui.Label(x, y + 301, 586, 28, $"Active menu effects: {restoreCommands.Count}");
+        ui.Label(x, y + 330, 586, 28, "Presets add their effects. Use F6 to clear them.");
     }
 
     private void DrawPlayer(GameBindings ui, float x, float y)
@@ -179,6 +232,11 @@ internal sealed class FieldKitMenu
             search = value;
             RefreshItems();
         }
+        if (ui.Button(x + 330, y + 96, 117, 29, favoritesOnly ? "[Favorites]" : "Favorites"))
+        {
+            favoritesOnly = !favoritesOnly;
+            RefreshItems();
+        }
 
         for (int i = 0; i < Categories.Length; i++)
         {
@@ -193,8 +251,20 @@ internal sealed class FieldKitMenu
         for (int i = 0; i < PageSize && start + i < matches.Length; i++)
         {
             var item = matches[start + i];
-            if (ui.Button(x + (i % 2) * 301, y + 178 + (i / 2) * 34, 291, 29, $"{item.Name}  #{item.Id}"))
+            float cellX = x + (i % 2) * 301;
+            float cellY = y + 178 + (i / 2) * 34;
+            if (ui.Button(cellX, cellY, 246, 29, $"{item.Name}  #{item.Id}"))
                 itemId = item.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (ui.Button(cellX + 250, cellY, 41, 29, favorites.Contains(item.Id) ? "★" : "☆"))
+            {
+                if (!favorites.Add(item.Id))
+                    favorites.Remove(item.Id);
+                if (favoritesOnly)
+                {
+                    RefreshItems();
+                    break;
+                }
+            }
         }
 
         if (matches.Length == 0)
@@ -223,6 +293,8 @@ internal sealed class FieldKitMenu
     {
         page = 0;
         matches = FieldCatalog.FindItems(search, Categories[category]);
+        if (favoritesOnly)
+            matches = matches.Where(item => favorites.Contains(item.Id)).ToArray();
     }
 
     private void DrawKits(GameBindings ui, float x, float y)
@@ -323,15 +395,16 @@ internal sealed class FieldKitMenu
         }
     }
 
-    private void SetEffect(GameBindings ui, string command, string value, string restValue)
+    private bool SetEffect(GameBindings ui, string command, string value, string restValue)
     {
         if (!Send(ui, $"{command} {value}"))
-            return;
+            return false;
 
         if (value == restValue)
             restoreCommands.Remove(command);
         else
             restoreCommands[command] = $"{command} {restValue}";
+        return true;
     }
 
     private void SendNumber(GameBindings ui, string value, int min, int max, string command, string error)

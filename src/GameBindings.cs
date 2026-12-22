@@ -23,6 +23,7 @@ internal sealed class GameBindings
     private readonly Action<bool> setGhostPlayer;
     private readonly object consoleInput;
     private readonly object f5;
+    private readonly object f6;
     private readonly object escape;
     private WaypointBindings? waypointBindings;
 
@@ -58,6 +59,7 @@ internal sealed class GameBindings
 
         var keyCode = GameType("UnityEngine.CoreModule", "UnityEngine.KeyCode");
         f5 = Enum.Parse(keyCode, "F5");
+        f6 = Enum.Parse(keyCode, "F6");
         escape = Enum.Parse(keyCode, "Escape");
         getKeyDown = RequireMethod(GameType("UnityEngine.InputLegacyModule", "UnityEngine.Input"), "GetKeyDown", keyCode);
     }
@@ -66,6 +68,7 @@ internal sealed class GameBindings
     public int ScreenWidth => screenWidth();
     public int ScreenHeight => screenHeight();
     public bool PressedF5() => KeyDown(f5);
+    public bool PressedF6() => KeyDown(f6);
     public bool PressedEscape() => KeyDown(escape);
     public bool ConsoleInputActive => getInputState.Invoke(null, new[] { consoleInput }) is true;
     public void SetConsoleInput(bool active) => setInputState.Invoke(null, new[] { consoleInput, (object)active });

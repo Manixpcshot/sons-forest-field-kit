@@ -41,11 +41,10 @@ jobs:
 
           In Single Player, open the menu with **F5**.
 
-          - Search and filter 38 items and add six supply kits.
-          - Mark and return to four outdoor waypoints in the current world.
-          - Use free camera, HUD controls, slow motion, and a super jump.
-          - Complete book blueprints instantly, set or freeze the clock, and adjust the day and night speed.
-          - Revert active toggles and speed changes from the menu with **Turn effects off**.
+          - Apply Explore, Build, and Photo presets from the Quick tab.
+          - Press **F6** to reset effects applied by the menu even when the panel is closed.
+          - Star frequently used items and filter by favorites for the current game launch.
+          - If drawing the panel fails, the menu closes and releases the game's input so you can retry.
 
           The installer was tested in isolated folders. In-game verification is pending.
           '@

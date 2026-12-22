@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>SonsFieldKit.BepInEx</AssemblyName>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../FieldKitMenu.cs;../FieldCatalog.cs;../GameBindings.cs;../ItemCommand.cs" LinkBase="Common" />
